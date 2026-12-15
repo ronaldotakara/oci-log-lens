@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+*.pem
+*.key
+reports/*
+!reports/dashboard.html
+!reports/summary.md
+config.local.json
+data/

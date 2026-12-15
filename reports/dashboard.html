@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCI Log Lens</title>
+<style>
+:root { color-scheme: dark; --bg:#0b1020; --card:#151b31; --muted:#9aa7c7; --text:#eef2ff; --accent:#58a6ff; --red:#ff6b6b; --amber:#ffb454; --green:#51cf66; }
+* { box-sizing:border-box; } body { margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
+main { max-width:1280px; margin:auto; padding:28px; } h1 { margin:0 0 6px; font-size:34px; } .subtitle,.muted { color:var(--muted); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin:22px 0; }
+.card,.panel { background:var(--card); border:1px solid #263154; border-radius:16px; padding:18px; } .kpi { font-size:34px; font-weight:800; } .label { color:var(--muted); }
+.panels { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; margin:14px 0; }
+.bar-row { display:grid; grid-template-columns:minmax(110px,1.4fr) 2fr 42px; gap:10px; align-items:center; margin:9px 0; font-size:14px; }
+.bar { height:10px; background:#0b1020; border-radius:99px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--accent); border-radius:99px; }
+table { width:100%; border-collapse:collapse; font-size:14px; } th,td { padding:10px; border-bottom:1px solid #263154; text-align:left; vertical-align:top; } th { color:var(--muted); }
+.badge { display:inline-block; min-width:38px; text-align:center; padding:4px 8px; border-radius:99px; font-weight:800; background:#263154; }
+.badge.alto { background:#5c1f28; color:#ffd7d7; } .badge.médio { background:#5c421f; color:#ffe5bd; }
+.decision { border-left:4px solid var(--amber); } code { color:#bcd7ff; } small { color:var(--muted); }
+@media(max-width:760px) { main{padding:16px} table{display:block;overflow-x:auto} }
+</style>
+</head>
+<body><main>
+<h1>OCI Log Lens</h1>
+<p class="subtitle">Leitura humana de logs OCI WAF, Load Balancer e fluxo de rede para decidir o que bloquear, investigar ou ignorar.</p>
+
+<section class="grid">
+<div class="card"><div class="kpi">31</div><div class="label">eventos analisados</div></div>
+<div class="card"><div class="kpi">11</div><div class="label">IPs únicos</div></div>
+<div class="card"><div class="kpi">11</div><div class="label">eventos suspeitos</div></div>
+<div class="card"><div class="kpi">5</div><div class="label">bloqueios do WAF</div></div>
+<div class="card"><div class="kpi">1</div><div class="label">erros 5xx</div></div>
+<div class="card"><div class="kpi">2</div><div class="label">destinos em porta alta</div></div>
+</section>
+
+<section class="panels">
+<div class="panel"><h2>Países de origem</h2><div class='bar-row'><span>BR</span><div class='bar'><i style='width:100%'></i></div><strong>20</strong></div><div class='bar-row'><span>NL</span><div class='bar'><i style='width:15%'></i></div><strong>3</strong></div><div class='bar-row'><span>DE</span><div class='bar'><i style='width:15%'></i></div><strong>3</strong></div><div class='bar-row'><span>SG</span><div class='bar'><i style='width:15%'></i></div><strong>3</strong></div><div class='bar-row'><span>RU</span><div class='bar'><i style='width:10%'></i></div><strong>2</strong></div></div>
+<div class="panel"><h2>Caminhos mais acessados</h2><div class='bar-row'><span>/</span><div class='bar'><i style='width:100%'></i></div><strong>7</strong></div><div class='bar-row'><span>/login</span><div class='bar'><i style='width:100%'></i></div><strong>7</strong></div><div class='bar-row'><span>/produtos</span><div class='bar'><i style='width:71%'></i></div><strong>5</strong></div><div class='bar-row'><span>/api/status</span><div class='bar'><i style='width:57%'></i></div><strong>4</strong></div><div class='bar-row'><span>/relatorio</span><div class='bar'><i style='width:29%'></i></div><strong>2</strong></div><div class='bar-row'><span>/.env</span><div class='bar'><i style='width:14%'></i></div><strong>1</strong></div><div class='bar-row'><span>/wp-admin/</span><div class='bar'><i style='width:14%'></i></div><strong>1</strong></div><div class='bar-row'><span>/produto</span><div class='bar'><i style='width:14%'></i></div><strong>1</strong></div></div>
+<div class="panel"><h2>Status HTTP</h2><div class='bar-row'><span>200</span><div class='bar'><i style='width:100%'></i></div><strong>20</strong></div><div class='bar-row'><span>404</span><div class='bar'><i style='width:20%'></i></div><strong>4</strong></div><div class='bar-row'><span>403</span><div class='bar'><i style='width:15%'></i></div><strong>3</strong></div><div class='bar-row'><span>401</span><div class='bar'><i style='width:10%'></i></div><strong>2</strong></div><div class='bar-row'><span>sem status</span><div class='bar'><i style='width:5%'></i></div><strong>1</strong></div><div class='bar-row'><span>502</span><div class='bar'><i style='width:5%'></i></div><strong>1</strong></div></div>
+<div class="panel"><h2>Portas de destino</h2><div class='bar-row'><span>443</span><div class='bar'><i style='width:100%'></i></div><strong>28</strong></div><div class='bar-row'><span>8080</span><div class='bar'><i style='width:4%'></i></div><strong>1</strong></div><div class='bar-row'><span>31337</span><div class='bar'><i style='width:4%'></i></div><strong>1</strong></div><div class='bar-row'><span>54321</span><div class='bar'><i style='width:4%'></i></div><strong>1</strong></div></div>
+<div class="panel"><h2>Ações do WAF</h2><div class='bar-row'><span>sem ação WAF</span><div class='bar'><i style='width:100%'></i></div><strong>22</strong></div><div class='bar-row'><span>BLOCK</span><div class='bar'><i style='width:23%'></i></div><strong>5</strong></div><div class='bar-row'><span>DETECT</span><div class='bar'><i style='width:18%'></i></div><strong>4</strong></div></div>
+<div class="panel"><h2>Volume por hora</h2><div class='bar-row'><span>08:00</span><div class='bar'><i style='width:100%'></i></div><strong>6</strong></div><div class='bar-row'><span>09:00</span><div class='bar'><i style='width:100%'></i></div><strong>6</strong></div><div class='bar-row'><span>10:00</span><div class='bar'><i style='width:100%'></i></div><strong>6</strong></div><div class='bar-row'><span>11:00</span><div class='bar'><i style='width:83%'></i></div><strong>5</strong></div><div class='bar-row'><span>12:00</span><div class='bar'><i style='width:83%'></i></div><strong>5</strong></div><div class='bar-row'><span>13:00</span><div class='bar'><i style='width:50%'></i></div><strong>3</strong></div></div>
+</section>
+
+<section class="panel">
+<h2>IPs que merecem atenção</h2>
+<table><thead><tr><th>IP</th><th>País</th><th>Req.</th><th>Suspeitas</th><th>Risco</th><th>Sinais</th></tr></thead>
+<tbody><tr><td>203.0.113.8</td><td>NL</td><td>3</td><td>3</td><td>100</td><td>bloqueio pelo WAF</td></tr><tr><td>198.51.100.20</td><td>RU</td><td>2</td><td>2</td><td>100</td><td>bloqueio pelo WAF</td></tr><tr><td>198.51.100.103</td><td>SG</td><td>3</td><td>3</td><td>88</td><td>sem sinal agregado forte</td></tr><tr><td>203.0.113.45</td><td>DE</td><td>3</td><td>3</td><td>70</td><td>bloqueio pelo WAF</td></tr><tr><td>192.0.2.40</td><td>BR</td><td>1</td><td>0</td><td>15</td><td>sem sinal agregado forte</td></tr><tr><td>192.0.2.10</td><td>BR</td><td>4</td><td>0</td><td>0</td><td>sem sinal agregado forte</td></tr><tr><td>192.0.2.11</td><td>BR</td><td>4</td><td>0</td><td>0</td><td>sem sinal agregado forte</td></tr><tr><td>192.0.2.12</td><td>BR</td><td>4</td><td>0</td><td>0</td><td>sem sinal agregado forte</td></tr><tr><td>192.0.2.13</td><td>BR</td><td>3</td><td>0</td><td>0</td><td>sem sinal agregado forte</td></tr><tr><td>192.0.2.14</td><td>BR</td><td>3</td><td>0</td><td>0</td><td>sem sinal agregado forte</td></tr></tbody></table>
+</section>
+
+<section class="panel" style="margin-top:14px">
+<h2>Eventos suspeitos explicados</h2>
+<table><thead><tr><th>Risco</th><th>Horário</th><th>Origem</th><th>Requisição</th><th>Status LB/backend</th><th>Porta</th><th>WAF</th><th>Por que chamou atenção</th></tr></thead>
+<tbody><tr><td><span class='badge alto'>100</span></td><td>2026-12-14T11:00:00-03:00</td><td>203.0.113.8<br><small>NL</small></td><td>GET /.env</td><td>404 / 404</td><td>443</td><td>BLOCK</td><td>WAF bloqueou a requisição; Acesso a caminho frequentemente procurado por scanners; User-Agent associado a ferramenta de varredura; Recurso não encontrado; pode indicar varredura se repetir</td></tr><tr><td><span class='badge alto'>100</span></td><td>2026-12-14T11:22:00-03:00</td><td>203.0.113.8<br><small>NL</small></td><td>GET /produto?id=1 UNION SELECT password</td><td>403 / 403</td><td>443</td><td>BLOCK</td><td>WAF bloqueou a requisição; Possível tentativa de SQL injection; User-Agent associado a ferramenta de varredura</td></tr><tr><td><span class='badge alto'>100</span></td><td>2026-12-14T11:33:00-03:00</td><td>198.51.100.20<br><small>RU</small></td><td>GET /busca?q=&lt;script&gt;alert(1)&lt;/script&gt;</td><td>403 / 403</td><td>443</td><td>BLOCK</td><td>WAF bloqueou a requisição; Possível tentativa de XSS; User-Agent associado a ferramenta de varredura</td></tr><tr><td><span class='badge alto'>85</span></td><td>2026-12-14T12:28:00-03:00</td><td>198.51.100.103<br><small>SG</small></td><td>GET /phpmyadmin/</td><td>404 / 404</td><td>8080</td><td>DETECT</td><td>WAF detectou comportamento suspeito; Acesso a caminho frequentemente procurado por scanners; User-Agent associado a ferramenta de varredura; Recurso não encontrado; pode indicar varredura se repetir</td></tr><tr><td><span class='badge alto'>70</span></td><td>2026-12-14T11:11:00-03:00</td><td>203.0.113.8<br><small>NL</small></td><td>GET /wp-admin/</td><td>404 / 404</td><td>443</td><td>BLOCK</td><td>WAF bloqueou a requisição; Acesso a caminho frequentemente procurado por scanners; Recurso não encontrado; pode indicar varredura se repetir</td></tr><tr><td><span class='badge alto'>65</span></td><td>2026-12-14T11:44:00-03:00</td><td>198.51.100.20<br><small>RU</small></td><td>GET /../../etc/passwd</td><td>404 / 404</td><td>443</td><td>DETECT</td><td>WAF detectou comportamento suspeito; Possível tentativa de path traversal; Recurso não encontrado; pode indicar varredura se repetir</td></tr><tr><td><span class='badge médio'>55</span></td><td>2026-12-14T12:17:00-03:00</td><td>203.0.113.45<br><small>DE</small></td><td>POST /login</td><td>403 / 403</td><td>443</td><td>BLOCK</td><td>WAF bloqueou a requisição; Falha de autenticação/autorização em área sensível</td></tr><tr><td><span class='badge médio'>50</span></td><td>2026-12-14T12:39:00-03:00</td><td>198.51.100.103<br><small>SG</small></td><td>GET /</td><td>200 / 200</td><td>31337</td><td>-</td><td>User-Agent associado a ferramenta de varredura; Destino em porta alta incomum (31337)</td></tr><tr><td><span class='badge médio'>50</span></td><td>2026-12-14T13:50:00-03:00</td><td>198.51.100.103<br><small>SG</small></td><td>GET /</td><td>- / -</td><td>54321</td><td>-</td><td>User-Agent associado a ferramenta de varredura; Destino em porta alta incomum (54321)</td></tr><tr><td><span class='badge médio'>40</span></td><td>2026-12-14T12:55:00-03:00</td><td>203.0.113.45<br><small>DE</small></td><td>POST /login</td><td>401 / 401</td><td>443</td><td>DETECT</td><td>WAF detectou comportamento suspeito; Falha de autenticação/autorização em área sensível</td></tr><tr><td><span class='badge médio'>40</span></td><td>2026-12-14T12:06:00-03:00</td><td>203.0.113.45<br><small>DE</small></td><td>POST /login</td><td>401 / 401</td><td>443</td><td>DETECT</td><td>WAF detectou comportamento suspeito; Falha de autenticação/autorização em área sensível</td></tr></tbody></table>
+</section>
+
+<section class="panel decision" style="margin-top:14px">
+<h2>Como decidir</h2>
+<ul>
+<li><strong>Bloquear ou limitar:</strong> IP com risco alto, repetição, varredura e bloqueio do WAF.</li>
+<li><strong>Investigar:</strong> caminho sensível permitido, muitas falhas de login ou porta alta inesperada.</li>
+<li><strong>Corrigir aplicação/backend:</strong> erros 5xx e latência mesmo sem sinal de ataque.</li>
+<li><strong>Ignorar por enquanto:</strong> evento isolado de baixo risco, sem repetição e sem acesso a área sensível.</li>
+</ul>
+<p class="muted">A pontuação é um apoio à decisão, não uma sentença. Valide falso positivo, NAT compartilhado e origem legítima antes de bloquear.</p>
+</section>
+</main></body></html>
