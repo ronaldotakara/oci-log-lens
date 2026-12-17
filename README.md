@@ -78,6 +78,17 @@ Essenciais para enxergar o que não passa pela camada HTTP:
 
 ## Coleta real
 
+O coletor descobre log groups e logs habilitados em um compartimento, classifica fontes WAF, Load Balancer e VCN Flow, consulta o OCI Logging Search com paginação, deduplica eventos, redige parâmetros sensíveis da URL e gera dashboard/resumo localmente.
+
+No Windows, a partir da raiz do repositório:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-log-lens-windows.ps1 -DiscoverOnly
+powershell -ExecutionPolicy Bypass -File .\scripts\run-log-lens-windows.ps1 -WindowMinutes 60
+```
+
+O script pede o OCID localmente e grava dados em `$HOME\oci-log-lens-data`, fora do repositório e do OneDrive. Não commite eventos, dashboard ou inventário de fontes de ambiente real.
+
 O plano detalhado de integração com OCI Logging está em [`docs/coleta-real-oci-logging.md`](docs/coleta-real-oci-logging.md). Ele cobre fontes, IAM somente leitura, consulta `SearchLogs`, paginação, janela com sobreposição, deduplicação, redação de dados sensíveis, armazenamento, validação e critérios de aceite.
 
 ## Arquitetura alvo

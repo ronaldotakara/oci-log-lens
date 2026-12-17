@@ -95,12 +95,14 @@ def classify_event(event: dict[str, Any]) -> dict[str, Any]:
     path_lower = event["path"].lower()
     ua_lower = event["user_agent"].lower()
 
-    if event["action"] == "BLOCK":
+    if event["action"] in {"BLOCK", "BLOCKED", "DENY", "DENIED"}:
         reasons.append("WAF bloqueou a requisição")
         score += 40
-    elif event["action"] in {"DETECT", "LOG"}:
+    elif event["action"] in {"DETECT", "DETECTED", "LOG"}:
+        # Detecção do próprio WAF já é sinal forte: conta como suspeito
+        # mesmo sem outro indício no caminho ou no User-Agent.
         reasons.append("WAF detectou comportamento suspeito")
-        score += 25
+        score += 30
 
     for pattern, label in ATTACK_PATTERNS:
         if pattern.search(event["path"]):
@@ -109,7 +111,7 @@ def classify_event(event: dict[str, Any]) -> dict[str, Any]:
 
     if any(path_lower.startswith(prefix) or prefix in path_lower for prefix in SUSPICIOUS_PATHS):
         reasons.append("Acesso a caminho frequentemente procurado por scanners")
-        score += 25
+        score += 30
 
     if any(agent in ua_lower for agent in SCANNER_AGENTS):
         reasons.append("User-Agent associado a ferramenta de varredura")
@@ -157,7 +159,7 @@ def _top(counter: Counter, limit: int = 8) -> list[dict[str, Any]]:
 def analyze_events(raw_events: list[dict[str, Any]]) -> dict[str, Any]:
     events = [classify_event(normalize_event(event)) for event in raw_events]
     suspicious = [event for event in events if event["risk_score"] >= 30]
-    blocked = [event for event in events if event["action"] == "BLOCK"]
+    blocked = [event for event in events if event["action"] in {"BLOCK", "BLOCKED", "DENY", "DENIED"}]
     errors = [event for event in events if event["status"] >= 500 or event["backend_status"] >= 500]
     high_ports = [event for event in events if event["destination_port"] >= 10000]
 
@@ -169,13 +171,28 @@ def analyze_events(raw_events: list[dict[str, Any]]) -> dict[str, Any]:
         not_found = sum(1 for event in ip_events if event["status"] == 404)
         auth_failures = sum(1 for event in ip_events if event["status"] in {401, 403})
         max_score = max(event["risk_score"] for event in ip_events)
-        aggregate_score = min(100, max_score + min(25, not_found * 3) + min(25, auth_failures * 5))
+        # Taxa importa mais que contagem: IP de NAT institucional faz
+        # milhares de requisições e acumula 401/404 normais. Só pontua
+        # quando a proporção também é alta.
+        total_ip = len(ip_events)
+        auth_rate = auth_failures / total_ip if total_ip else 0
+        not_found_rate = not_found / total_ip if total_ip else 0
+        aggregate_score = max_score
+        if auth_failures >= 10 and auth_rate >= 0.20:
+            aggregate_score += 25
+        elif auth_failures >= 5 and auth_rate >= 0.10:
+            aggregate_score += 10
+        if not_found >= 10 and not_found_rate >= 0.20:
+            aggregate_score += 25
+        elif not_found >= 5 and not_found_rate >= 0.10:
+            aggregate_score += 10
+        aggregate_score = min(100, aggregate_score)
         signals = []
         if not_found >= 5:
-            signals.append(f"{not_found} respostas 404")
+            signals.append(f"{not_found} respostas 404 ({not_found_rate:.0%} do IP)")
         if auth_failures >= 5:
-            signals.append(f"{auth_failures} falhas 401/403")
-        if any(event["action"] == "BLOCK" for event in ip_events):
+            signals.append(f"{auth_failures} falhas 401/403 ({auth_rate:.0%} do IP)")
+        if any(event["action"] in {"BLOCK", "BLOCKED", "DENY", "DENIED"} for event in ip_events):
             signals.append("bloqueio pelo WAF")
         by_ip[ip] = {
             "ip": ip,
@@ -203,6 +220,9 @@ def analyze_events(raw_events: list[dict[str, Any]]) -> dict[str, Any]:
         "top_status": _top(Counter(str(event["status"] or "sem status") for event in events)),
         "top_ports": _top(Counter(str(event["destination_port"] or "não informado") for event in events)),
         "top_actions": _top(Counter(event["action"] or "sem ação WAF" for event in events)),
+        "top_methods": _top(Counter(event["method"] for event in events)),
+        "auth_failures": sum(1 for event in events if event["status"] in {401, 403}),
+        "not_found": sum(1 for event in events if event["status"] == 404),
         "hourly": [{"label": hour, "count": hourly[hour]} for hour in sorted(hourly)],
     }
 
@@ -221,7 +241,9 @@ def _bars(items: list[dict[str, Any]]) -> str:
     return "".join(rows)
 
 
-def render_dashboard(result: dict[str, Any], title: str = "OCI Log Lens") -> str:
+def render_dashboard(
+    result: dict[str, Any], title: str = "OCI Log Lens", note: str = ""
+) -> str:
     suspicious_rows = []
     for event in result["suspicious_events"][:30]:
         reasons = "; ".join(event["reasons"]) or "Sem motivo registrado"
@@ -275,6 +297,7 @@ table {{ width:100%; border-collapse:collapse; font-size:14px; }} th,td {{ paddi
 <body><main>
 <h1>{html.escape(title)}</h1>
 <p class="subtitle">Leitura humana de logs OCI WAF, Load Balancer e fluxo de rede para decidir o que bloquear, investigar ou ignorar.</p>
+{('<p class="subtitle"><strong>' + html.escape(note) + '</strong></p>') if note else ''}
 
 <section class="grid">
 <div class="card"><div class="kpi">{result['total']}</div><div class="label">eventos analisados</div></div>
@@ -319,20 +342,39 @@ table {{ width:100%; border-collapse:collapse; font-size:14px; }} th,td {{ paddi
 </main></body></html>"""
 
 
-def render_markdown(result: dict[str, Any]) -> str:
+def render_markdown(result: dict[str, Any], note: str = "") -> str:
     lines = [
         "# Resumo OCI Log Lens",
         "",
+    ]
+    if note:
+        lines.extend([f"> **{note}**", ""])
+    lines.extend([
         f"- Eventos: **{result['total']}**",
         f"- IPs únicos: **{result['unique_ips']}**",
         f"- Suspeitos: **{result['suspicious']}**",
         f"- Bloqueios WAF: **{result['blocked']}**",
-        f"- Erros 5xx: **{result['errors']}**",
+        f"- Erros 5xx: **{result['errors']}**"
+        + (f" ({result['errors'] / result['total']:.2%} dos eventos)" if result["total"] else ""),
+        f"- Falhas 401/403: **{result.get('auth_failures', 0)}**",
+        f"- Respostas 404: **{result.get('not_found', 0)}**",
         f"- Destinos em porta alta: **{result['high_ports']}**",
+        "",
+        "## Distribuições",
+        "",
+        "- Ações WAF: "
+        + ", ".join(f"{item['label']}={item['count']}" for item in result["top_actions"]),
+        "- Status: "
+        + ", ".join(f"{item['label']}={item['count']}" for item in result["top_status"]),
+        "- Métodos: "
+        + ", ".join(f"{item['label']}={item['count']}" for item in result.get("top_methods", [])),
         "",
         "## IPs prioritários",
         "",
-    ]
+        "_IP com milhares de requisições tende a ser NAT institucional; "
+        "julgue pela taxa de falhas, não só pela contagem._",
+        "",
+    ])
     for item in result["top_ips"][:10]:
         signals = "; ".join(item["signals"]) or "sem sinal agregado forte"
         lines.append(

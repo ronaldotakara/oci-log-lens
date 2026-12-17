@@ -2,7 +2,12 @@ import unittest
 from pathlib import Path
 
 from oci_log_lens.__main__ import load_events
-from oci_log_lens.analyzer import analyze_events, normalize_event, render_dashboard
+from oci_log_lens.analyzer import (
+    analyze_events,
+    normalize_event,
+    render_dashboard,
+    render_markdown,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,6 +38,27 @@ class AnalyzerTest(unittest.TestCase):
         self.assertEqual(event["client_ip"], "203.0.113.10")
         self.assertEqual(event["path"], "/login?next=/admin")
         self.assertEqual(event["status"], 403)
+
+    def test_waf_detect_alone_counts_as_suspicious(self):
+        result = analyze_events(
+            [
+                {
+                    "source": "waf",
+                    "client_ip": "203.0.113.10",
+                    "method": "GET",
+                    "path": "/login",
+                    "status": 200,
+                    "action": "DETECT",
+                }
+            ]
+        )
+        self.assertEqual(result["suspicious"], 1)
+
+    def test_sampling_note_shows_in_summary_and_dashboard(self):
+        note = "Amostra de 1 a cada 10 eventos"
+        self.assertIn(note, render_markdown(self.result, note=note))
+        self.assertIn(note, render_dashboard(self.result, note=note))
+        self.assertNotIn("Amostra", render_markdown(self.result))
 
     def test_dashboard_is_human_readable(self):
         dashboard = render_dashboard(self.result)
